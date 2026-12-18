@@ -10,7 +10,8 @@ import 'package:cloudreve4_flutter/presentation/providers/user_setting_provider.
 import 'package:cloudreve4_flutter/data/models/download_task_model.dart';
 import 'package:cloudreve4_flutter/data/models/file_model.dart';
 import 'package:cloudreve4_flutter/presentation/widgets/file_operation_dialogs.dart';
-import 'package:cloudreve4_flutter/presentation/widgets/file_menu_helper.dart' show fileMenuBottomBoundaryKey;
+import 'package:cloudreve4_flutter/presentation/widgets/file_menu_helper.dart'
+    show fileMenuBottomBoundaryKey;
 import 'package:cloudreve4_flutter/presentation/widgets/selection_toolbar.dart';
 import 'package:cloudreve4_flutter/presentation/widgets/toast_helper.dart';
 import 'package:cloudreve4_flutter/services/file_service.dart';
@@ -36,7 +37,9 @@ import '../tasks/tasks_page.dart';
 import '../store/store_page.dart';
 import '../profile/profile_page.dart';
 
-import 'package:cloudreve4_flutter/mkw_packager/generated/update_config.dart' as mkw_update;
+import 'package:cloudreve4_flutter/mkw_packager/generated/update_config.dart'
+    as mkw_update;
+
 /// 桌面端侧边栏入场动画：从左侧滑入 + 淡入
 class _DesktopSidebarIntro extends StatefulWidget {
   final Widget child;
@@ -176,10 +179,13 @@ class _TabSwitchTransitionState extends State<_TabSwitchTransition>
     if (widget.index != oldWidget.index) {
       final delta = widget.index - _lastIndex;
       _lastIndex = widget.index;
-      _slide = Tween<Offset>(
-        begin: Offset(delta >= 0 ? 0.04 : -0.04, 0),
-        end: Offset.zero,
-      ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
+      _slide =
+          Tween<Offset>(
+            begin: Offset(delta >= 0 ? 0.04 : -0.04, 0),
+            end: Offset.zero,
+          ).animate(
+            CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
+          );
       _controller
         ..value = 0
         ..forward();
@@ -208,7 +214,8 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> with GestureHandlerMixin, TickerProviderStateMixin {
+class _AppShellState extends State<AppShell>
+    with GestureHandlerMixin, TickerProviderStateMixin {
   final Set<int> _visitedPageIndexes = <int>{0};
   late AnimationController _syncSpinController;
   String? _lastUserId;
@@ -216,25 +223,42 @@ class _AppShellState extends State<AppShell> with GestureHandlerMixin, TickerPro
 
   /// 同步 tab 在桌面平台显示，Android 平板（宽屏）也显示
   static bool _shouldShowSyncTab(double screenWidth) {
-    if (defaultTargetPlatform != TargetPlatform.android && defaultTargetPlatform != TargetPlatform.iOS) {
+    if (defaultTargetPlatform != TargetPlatform.android &&
+        defaultTargetPlatform != TargetPlatform.iOS) {
       return true;
     }
     return screenWidth >= 800;
   }
 
-  double _bottomSystemPadding(BuildContext context) {
+  /// 底栏需要手动补的底部间距。
+  ///
+  /// M3 NavigationBar 放在 Scaffold.bottomNavigationBar 且全屏渲染时，内部
+  /// SafeArea 会按 padding.bottom 自动加高，这里无需再补（再补会双重叠加）。
+  /// 只处理 NavigationBar 覆盖不到的情况：部分机型手势条隐藏时
+  /// padding.bottom 为 0，但手势区仍在，留 8dp 呼吸空间避免贴住手势条。
+  double _bottomManualPadding(BuildContext context) {
     final media = MediaQuery.of(context);
-    if (media.viewPadding.bottom > 0) return media.viewPadding.bottom;
-
-    // Android 手势导航模式下部分机型 viewPadding 为 0，但底部仍有
-    // systemGestureInsets。给底栏内容留一点呼吸空间，避免贴住手势条。
+    if (media.padding.bottom > 0) return 0.0;
     return media.systemGestureInsets.bottom > 0 ? 8.0 : 0.0;
   }
 
   /// 根据平台返回页面列表（控制 IndexedStack 和 index 映射）
   List<Widget> _pages(bool showSyncTab) => showSyncTab
-      ? [const OverviewPage(), const FilesPage(), const TasksPage(), const StorePage(), const SyncPage(), const ProfilePage()]
-      : [const OverviewPage(), const FilesPage(), const TasksPage(), const StorePage(), const ProfilePage()];
+      ? [
+          const OverviewPage(),
+          const FilesPage(),
+          const TasksPage(),
+          const StorePage(),
+          const SyncPage(),
+          const ProfilePage(),
+        ]
+      : [
+          const OverviewPage(),
+          const FilesPage(),
+          const TasksPage(),
+          const StorePage(),
+          const ProfilePage(),
+        ];
 
   @override
   void initState() {
@@ -257,7 +281,6 @@ class _AppShellState extends State<AppShell> with GestureHandlerMixin, TickerPro
     super.dispose();
   }
 
-
   Future<void> _checkAppUpdate() async {
     if (defaultTargetPlatform != TargetPlatform.android &&
         defaultTargetPlatform != TargetPlatform.windows) {
@@ -266,7 +289,10 @@ class _AppShellState extends State<AppShell> with GestureHandlerMixin, TickerPro
 
     try {
       // MKW_ONLINE_UPDATE_AUTO_GUARD
-      if (!mkw_update.mkwOnlineUpdateEnabled || !mkw_update.mkwAutoUpdateEnabled) return;
+      if (!mkw_update.mkwOnlineUpdateEnabled ||
+          !mkw_update.mkwAutoUpdateEnabled) {
+        return;
+      }
       final result = await AppUpdateService.instance.check();
       final update = result.update;
       if (!mounted || update == null) return;
@@ -289,7 +315,9 @@ class _AppShellState extends State<AppShell> with GestureHandlerMixin, TickerPro
 
       // 启动自动检查：先静默下载更新包，下载完成后再弹更新窗口。
       // 这样用户看到“发现新版本”时，更新包已经在本地，不需要再等待下载。
-      final packagePath = await AppUpdateService.instance.downloadPackage(update);
+      final packagePath = await AppUpdateService.instance.downloadPackage(
+        update,
+      );
       if (!mounted) return;
 
       await DialogQueueService.instance.enqueue<void>(() async {
@@ -302,7 +330,6 @@ class _AppShellState extends State<AppShell> with GestureHandlerMixin, TickerPro
           currentBuild: result.currentBuild,
           preDownloadedPath: packagePath,
         );
-
       });
     } catch (_) {
       // 在线更新检查/静默下载失败不能影响主界面。
@@ -314,7 +341,10 @@ class _AppShellState extends State<AppShell> with GestureHandlerMixin, TickerPro
     final nav = Provider.of<NavigationProvider>(context, listen: false);
     nav.setIndex(index);
 
-    final userSetting = Provider.of<UserSettingProvider>(context, listen: false);
+    final userSetting = Provider.of<UserSettingProvider>(
+      context,
+      listen: false,
+    );
     if (index == 0) {
       // 概览页
       userSetting.loadCapacity();
@@ -341,8 +371,14 @@ class _AppShellState extends State<AppShell> with GestureHandlerMixin, TickerPro
 
   /// 用户切换后重置所有用户相关 Provider
   void _resetProvidersOnUserChange() {
-    final fileManager = Provider.of<FileManagerProvider>(context, listen: false);
-    final userSetting = Provider.of<UserSettingProvider>(context, listen: false);
+    final fileManager = Provider.of<FileManagerProvider>(
+      context,
+      listen: false,
+    );
+    final userSetting = Provider.of<UserSettingProvider>(
+      context,
+      listen: false,
+    );
     final admin = Provider.of<AdminProvider>(context, listen: false);
     final sync = Provider.of<SyncProvider>(context, listen: false);
 
@@ -386,7 +422,6 @@ class _AppShellState extends State<AppShell> with GestureHandlerMixin, TickerPro
     }
   }
 
-
   @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
@@ -397,12 +432,19 @@ class _AppShellState extends State<AppShell> with GestureHandlerMixin, TickerPro
       canPop: false,
       onPopInvokedWithResult: (didPop, result) async {
         if (!didPop) {
-          final navProvider = Provider.of<NavigationProvider>(context, listen: false);
-          final fileManager = Provider.of<FileManagerProvider>(context, listen: false);
+          final navProvider = Provider.of<NavigationProvider>(
+            context,
+            listen: false,
+          );
+          final fileManager = Provider.of<FileManagerProvider>(
+            context,
+            listen: false,
+          );
 
           if (navProvider.currentIndex == 1 && fileManager.currentPath != '/') {
             await fileManager.goBack();
-          } else if (navProvider.currentIndex != 0 && navProvider.currentIndex != 1) {
+          } else if (navProvider.currentIndex != 0 &&
+              navProvider.currentIndex != 1) {
             navProvider.setIndex(0);
           } else {
             await checkExitApp(context);
@@ -481,7 +523,10 @@ class _AppShellState extends State<AppShell> with GestureHandlerMixin, TickerPro
     );
   }
 
-  Widget _buildMobileLayout(BuildContext context, NavigationProvider navProvider) {
+  Widget _buildMobileLayout(
+    BuildContext context,
+    NavigationProvider navProvider,
+  ) {
     return Scaffold(
       body: _buildPageContent(context, navProvider.currentIndex),
       bottomNavigationBar: _buildMobileBottomNavigation(context, navProvider),
@@ -495,7 +540,12 @@ class _AppShellState extends State<AppShell> with GestureHandlerMixin, TickerPro
     // 普通底部导航栏和文件选择操作栏必须使用同一个固定高度。
     // 否则勾选文件时 Scaffold 的 bottomNavigationBar 高度会从 64
     // 跳到 66/安全区高度，造成页面和底栏一起下移。
-    final bottomBarHeight = 80.0 + _bottomSystemPadding(context);
+    // 高度口径 = NavigationBar 80 + 其内部 SafeArea 自动加高的 padding.bottom
+    //           + 手势条隐藏机型的 8dp 手动补偿。
+    final bottomBarHeight =
+        80.0 +
+        MediaQuery.paddingOf(context).bottom +
+        _bottomManualPadding(context);
 
     return SizedBox(
       key: fileMenuBottomBoundaryKey,
@@ -513,10 +563,7 @@ class _AppShellState extends State<AppShell> with GestureHandlerMixin, TickerPro
             layoutBuilder: (currentChild, previousChildren) {
               return Stack(
                 alignment: Alignment.bottomCenter,
-                children: [
-                  ...previousChildren,
-                  ?currentChild,
-                ],
+                children: [...previousChildren, ?currentChild],
               );
             },
             transitionBuilder: (child, animation) {
@@ -563,88 +610,90 @@ class _AppShellState extends State<AppShell> with GestureHandlerMixin, TickerPro
     BuildContext context,
     NavigationProvider navProvider,
   ) {
-    final bottomSafePadding = _bottomSystemPadding(context);
-    final barHeight = 80.0 + bottomSafePadding;
+    final manualPadding = _bottomManualPadding(context);
 
-    return SizedBox(
-      height: barHeight,
-      child: GlassmorphismContainer(
-        borderRadius: 0,
-        child: Padding(
-          padding: EdgeInsets.only(bottom: bottomSafePadding),
-          child: Consumer2<UploadManagerProvider, DownloadManagerProvider>(
-          builder: (context, uploadManager, downloadManager, _) {
-            final activeCount =
-                uploadManager.activeCount + downloadManager.downloadingCount;
+    return GlassmorphismContainer(
+      borderRadius: 0,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Consumer2<UploadManagerProvider, DownloadManagerProvider>(
+            builder: (context, uploadManager, downloadManager, _) {
+              final activeCount =
+                  uploadManager.activeCount + downloadManager.downloadingCount;
 
-            return NavigationBar(
-              height: 80,
-            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-            selectedIndex: navProvider.currentIndex,
-            onDestinationSelected: _handleTabSelected,
-            destinations: [
-              const NavigationDestination(
-                icon: Icon(LucideIcons.layoutDashboard),
-                selectedIcon: Icon(LucideIcons.layoutDashboard, weight: 700),
-                label: '概览',
-              ),
-              const NavigationDestination(
-                icon: Icon(LucideIcons.folder),
-                selectedIcon: Icon(LucideIcons.folder, weight: 700),
-                label: '文件',
-              ),
-              NavigationDestination(
-                icon: Badge(
-                  isLabelVisible: activeCount > 0,
-                  label: Text('$activeCount'),
-                  child: const Icon(LucideIcons.listChecks),
-                ),
-                selectedIcon: Badge(
-                  isLabelVisible: activeCount > 0,
-                  label: Text('$activeCount'),
-                  child: const Icon(LucideIcons.listChecks, weight: 700),
-                ),
-                label: '任务',
-              ),
-              const NavigationDestination(
-                icon: Icon(Icons.storefront_outlined),
-                selectedIcon: Icon(Icons.storefront),
-                label: '商店',
-              ),
-              if (_cachedShowSyncTab)
-                NavigationDestination(
-                  icon: Consumer<SyncProvider>(
-                    builder: (context, sync, _) {
-                      final count = sync.activeWorkerCount;
-                      return Badge(
-                        isLabelVisible: count > 0,
-                        label: Text('$count'),
-                        child: _buildSyncIcon(isSelected: false, size: 24),
-                      );
-                    },
+              return NavigationBar(
+                height: 80,
+                labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+                selectedIndex: navProvider.currentIndex,
+                onDestinationSelected: _handleTabSelected,
+                destinations: [
+                  const NavigationDestination(
+                    icon: Icon(LucideIcons.layoutDashboard),
+                    selectedIcon: Icon(
+                      LucideIcons.layoutDashboard,
+                      weight: 700,
+                    ),
+                    label: '概览',
                   ),
-                  selectedIcon: Consumer<SyncProvider>(
-                    builder: (context, sync, _) {
-                      final count = sync.activeWorkerCount;
-                      return Badge(
-                        isLabelVisible: count > 0,
-                        label: Text('$count'),
-                        child: _buildSyncIcon(isSelected: true, size: 24),
-                      );
-                    },
+                  const NavigationDestination(
+                    icon: Icon(LucideIcons.folder),
+                    selectedIcon: Icon(LucideIcons.folder, weight: 700),
+                    label: '文件',
                   ),
-                  label: '同步',
-                ),
-              const NavigationDestination(
-                icon: Icon(LucideIcons.user),
-                selectedIcon: Icon(LucideIcons.user, weight: 700),
-                label: '我的',
-              ),
-            ],
-          );
-        },
+                  NavigationDestination(
+                    icon: Badge(
+                      isLabelVisible: activeCount > 0,
+                      label: Text('$activeCount'),
+                      child: const Icon(LucideIcons.listChecks),
+                    ),
+                    selectedIcon: Badge(
+                      isLabelVisible: activeCount > 0,
+                      label: Text('$activeCount'),
+                      child: const Icon(LucideIcons.listChecks, weight: 700),
+                    ),
+                    label: '任务',
+                  ),
+                  const NavigationDestination(
+                    icon: Icon(Icons.storefront_outlined),
+                    selectedIcon: Icon(Icons.storefront),
+                    label: '商店',
+                  ),
+                  if (_cachedShowSyncTab)
+                    NavigationDestination(
+                      icon: Consumer<SyncProvider>(
+                        builder: (context, sync, _) {
+                          final count = sync.activeWorkerCount;
+                          return Badge(
+                            isLabelVisible: count > 0,
+                            label: Text('$count'),
+                            child: _buildSyncIcon(isSelected: false, size: 24),
+                          );
+                        },
+                      ),
+                      selectedIcon: Consumer<SyncProvider>(
+                        builder: (context, sync, _) {
+                          final count = sync.activeWorkerCount;
+                          return Badge(
+                            isLabelVisible: count > 0,
+                            label: Text('$count'),
+                            child: _buildSyncIcon(isSelected: true, size: 24),
+                          );
+                        },
+                      ),
+                      label: '同步',
+                    ),
+                  const NavigationDestination(
+                    icon: Icon(LucideIcons.user),
+                    selectedIcon: Icon(LucideIcons.user, weight: 700),
+                    label: '我的',
+                  ),
+                ],
+              );
+            },
           ),
-        ),
+          if (manualPadding > 0) SizedBox(height: manualPadding),
+        ],
       ),
     );
   }
@@ -654,7 +703,9 @@ class _AppShellState extends State<AppShell> with GestureHandlerMixin, TickerPro
     FileManagerProvider fileManager,
   ) {
     final selectedFiles = _selectedMobileFiles(fileManager);
-    final singleSelected = selectedFiles.length == 1 ? selectedFiles.first : null;
+    final singleSelected = selectedFiles.length == 1
+        ? selectedFiles.first
+        : null;
 
     return SelectionToolbar(
       selectionCount: fileManager.selectedFiles.length,
@@ -663,7 +714,9 @@ class _AppShellState extends State<AppShell> with GestureHandlerMixin, TickerPro
       onDownload: selectedFiles.isEmpty
           ? null
           : () async {
-              final shouldDismiss = await _downloadMobileSelectedFiles(fileManager);
+              final shouldDismiss = await _downloadMobileSelectedFiles(
+                fileManager,
+              );
               if (shouldDismiss) _clearMobileFileSelection(fileManager);
             },
       onShare: singleSelected == null
@@ -697,9 +750,9 @@ class _AppShellState extends State<AppShell> with GestureHandlerMixin, TickerPro
       onMore: selectedFiles.isEmpty
           ? null
           : () => _showMobileSelectionMoreMenu(
-                fileManager: fileManager,
-                selectedFiles: selectedFiles,
-              ),
+              fileManager: fileManager,
+              selectedFiles: selectedFiles,
+            ),
     );
   }
 
@@ -724,8 +777,10 @@ class _AppShellState extends State<AppShell> with GestureHandlerMixin, TickerPro
     if (selectedFiles.isEmpty) return false;
 
     try {
-      final downloadManager =
-          Provider.of<DownloadManagerProvider>(context, listen: false);
+      final downloadManager = Provider.of<DownloadManagerProvider>(
+        context,
+        listen: false,
+      );
       final uris = selectedFiles.map((file) => file.path).toList();
       final response = await FileService().getDownloadUrls(
         uris: uris,
@@ -782,7 +837,9 @@ class _AppShellState extends State<AppShell> with GestureHandlerMixin, TickerPro
               leading: const Icon(Icons.drive_file_move_outline),
               title: const Text('移动'),
               onTap: () {
-                final selectedPaths = List<String>.from(fileManager.selectedFiles);
+                final selectedPaths = List<String>.from(
+                  fileManager.selectedFiles,
+                );
                 Navigator.of(sheetContext).pop();
                 FileOperationDialogs.showBatchMoveDialog(
                   context,
@@ -797,7 +854,9 @@ class _AppShellState extends State<AppShell> with GestureHandlerMixin, TickerPro
               leading: const Icon(Icons.content_copy),
               title: const Text('复制'),
               onTap: () {
-                final selectedPaths = List<String>.from(fileManager.selectedFiles);
+                final selectedPaths = List<String>.from(
+                  fileManager.selectedFiles,
+                );
                 Navigator.of(sheetContext).pop();
                 FileOperationDialogs.showBatchMoveDialog(
                   context,
@@ -814,8 +873,9 @@ class _AppShellState extends State<AppShell> with GestureHandlerMixin, TickerPro
                 title: const Text('导出目录'),
                 onTap: () async {
                   Navigator.of(sheetContext).pop();
-                  final folders =
-                      selectedFiles.where((file) => file.isFolder).toList();
+                  final folders = selectedFiles
+                      .where((file) => file.isFolder)
+                      .toList();
                   await FileOperationDialogs.showExportDirectoryDialog(
                     context,
                     fileManager,
@@ -878,7 +938,10 @@ class _AppShellState extends State<AppShell> with GestureHandlerMixin, TickerPro
     return '下载文件_$stamp.zip';
   }
 
-  Widget _buildDesktopLayout(BuildContext context, NavigationProvider navProvider) {
+  Widget _buildDesktopLayout(
+    BuildContext context,
+    NavigationProvider navProvider,
+  ) {
     final theme = Theme.of(context);
     final authProvider = context.watch<AuthProvider>();
     final user = authProvider.user;
@@ -891,160 +954,215 @@ class _AppShellState extends State<AppShell> with GestureHandlerMixin, TickerPro
             child: LayoutBuilder(
               builder: (context, constraints) {
                 return NavigationRail(
-              selectedIndex: navProvider.currentIndex,
-              onDestinationSelected: _handleTabSelected,
-              labelType: NavigationRailLabelType.none,
-              leading: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              child: GestureDetector(
-                onTap: () => navProvider.setIndex(_pages(_cachedShowSyncTab).length - 1),
-                child: Container(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: navProvider.currentIndex == _pages(_cachedShowSyncTab).length - 1
-                        ? Border.all(
-                            color: theme.colorScheme.primary,
-                            width: 2.5,
-                          )
-                        : null,
+                  selectedIndex: navProvider.currentIndex,
+                  onDestinationSelected: _handleTabSelected,
+                  labelType: NavigationRailLabelType.none,
+                  leading: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: GestureDetector(
+                      onTap: () => navProvider.setIndex(
+                        _pages(_cachedShowSyncTab).length - 1,
+                      ),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border:
+                              navProvider.currentIndex ==
+                                  _pages(_cachedShowSyncTab).length - 1
+                              ? Border.all(
+                                  color: theme.colorScheme.primary,
+                                  width: 2.5,
+                                )
+                              : null,
+                        ),
+                        child: UserAvatar(
+                          userId: user?.id ?? '',
+                          email: user?.email,
+                          displayName: displayName,
+                          radius: 20,
+                        ),
+                      ),
+                    ),
                   ),
-                  child: UserAvatar(
-                    userId: user?.id ?? '',
-                    email: user?.email,
-                    displayName: displayName,
-                    radius: 20,
-                  ),
-                ),
-              ),
-            ),
-            destinations: [
-              NavigationRailDestination(
-                icon: _RailIconIntro(order: 0, child: const Icon(LucideIcons.layoutDashboard)),
-                selectedIcon: _RailIconIntro(order: 0, child: const Icon(LucideIcons.layoutDashboard, weight: 700)),
-                label: const Text('概览'),
-              ),
-              NavigationRailDestination(
-                icon: _RailIconIntro(order: 1, child: const Icon(LucideIcons.folder)),
-                selectedIcon: _RailIconIntro(order: 1, child: const Icon(LucideIcons.folder, weight: 700)),
-                label: const Text('文件'),
-              ),
-              NavigationRailDestination(
-                icon: _RailIconIntro(
-                  order: 2,
-                  child: Consumer2<UploadManagerProvider, DownloadManagerProvider>(
-                    builder: (context, uploadManager, downloadManager, _) {
-                      final activeCount = uploadManager.activeCount + downloadManager.downloadingCount;
-                      return Badge(
-                        isLabelVisible: activeCount > 0,
-                        label: Text('$activeCount'),
-                        child: const Icon(LucideIcons.listChecks),
-                      );
-                    },
-                  ),
-                ),
-                selectedIcon: _RailIconIntro(order: 2, child: const Icon(LucideIcons.listChecks, weight: 700)),
-                label: const Text('任务'),
-              ),
-              NavigationRailDestination(
-                icon: _RailIconIntro(order: 3, child: const Icon(Icons.storefront_outlined)),
-                selectedIcon: _RailIconIntro(order: 3, child: const Icon(Icons.storefront)),
-                label: const Text('商店'),
-              ),
-              if (_cachedShowSyncTab)
-                NavigationRailDestination(
-                  icon: _RailIconIntro(
-                    order: 4,
-                    child: Consumer<SyncProvider>(
-                      builder: (context, sync, _) {
-                        final count = sync.activeWorkerCount;
-                        return Badge(
-                          isLabelVisible: count > 0,
-                          label: Text('$count'),
-                          child: _buildSyncIcon(isSelected: false, size: 24),
+                  destinations: [
+                    NavigationRailDestination(
+                      icon: _RailIconIntro(
+                        order: 0,
+                        child: const Icon(LucideIcons.layoutDashboard),
+                      ),
+                      selectedIcon: _RailIconIntro(
+                        order: 0,
+                        child: const Icon(
+                          LucideIcons.layoutDashboard,
+                          weight: 700,
+                        ),
+                      ),
+                      label: const Text('概览'),
+                    ),
+                    NavigationRailDestination(
+                      icon: _RailIconIntro(
+                        order: 1,
+                        child: const Icon(LucideIcons.folder),
+                      ),
+                      selectedIcon: _RailIconIntro(
+                        order: 1,
+                        child: const Icon(LucideIcons.folder, weight: 700),
+                      ),
+                      label: const Text('文件'),
+                    ),
+                    NavigationRailDestination(
+                      icon: _RailIconIntro(
+                        order: 2,
+                        child:
+                            Consumer2<
+                              UploadManagerProvider,
+                              DownloadManagerProvider
+                            >(
+                              builder:
+                                  (context, uploadManager, downloadManager, _) {
+                                    final activeCount =
+                                        uploadManager.activeCount +
+                                        downloadManager.downloadingCount;
+                                    return Badge(
+                                      isLabelVisible: activeCount > 0,
+                                      label: Text('$activeCount'),
+                                      child: const Icon(LucideIcons.listChecks),
+                                    );
+                                  },
+                            ),
+                      ),
+                      selectedIcon: _RailIconIntro(
+                        order: 2,
+                        child: const Icon(LucideIcons.listChecks, weight: 700),
+                      ),
+                      label: const Text('任务'),
+                    ),
+                    NavigationRailDestination(
+                      icon: _RailIconIntro(
+                        order: 3,
+                        child: const Icon(Icons.storefront_outlined),
+                      ),
+                      selectedIcon: _RailIconIntro(
+                        order: 3,
+                        child: const Icon(Icons.storefront),
+                      ),
+                      label: const Text('商店'),
+                    ),
+                    if (_cachedShowSyncTab)
+                      NavigationRailDestination(
+                        icon: _RailIconIntro(
+                          order: 4,
+                          child: Consumer<SyncProvider>(
+                            builder: (context, sync, _) {
+                              final count = sync.activeWorkerCount;
+                              return Badge(
+                                isLabelVisible: count > 0,
+                                label: Text('$count'),
+                                child: _buildSyncIcon(
+                                  isSelected: false,
+                                  size: 24,
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                        selectedIcon: _RailIconIntro(
+                          order: 4,
+                          child: Consumer<SyncProvider>(
+                            builder: (context, sync, _) {
+                              final count = sync.activeWorkerCount;
+                              return Badge(
+                                isLabelVisible: count > 0,
+                                label: Text('$count'),
+                                child: _buildSyncIcon(
+                                  isSelected: true,
+                                  size: 24,
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                        label: const Text('同步'),
+                      ),
+                    NavigationRailDestination(
+                      icon: _RailIconIntro(
+                        order: _cachedShowSyncTab ? 5 : 4,
+                        child: const Icon(LucideIcons.user),
+                      ),
+                      selectedIcon: _RailIconIntro(
+                        order: _cachedShowSyncTab ? 5 : 4,
+                        child: const Icon(LucideIcons.user, weight: 700),
+                      ),
+                      label: const Text('我的'),
+                    ),
+                  ],
+                  trailing: Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final items = [
+                          const Divider(indent: 12, endIndent: 12),
+                          _buildSecondaryNavItem(
+                            context,
+                            icon: LucideIcons.share2,
+                            label: '我的分享',
+                            onTap: () => Navigator.of(
+                              context,
+                            ).pushNamed(RouteNames.share),
+                          ),
+                          _buildSecondaryNavItem(
+                            context,
+                            icon: LucideIcons.cloud,
+                            label: 'WebDAV',
+                            onTap: () => Navigator.of(
+                              context,
+                            ).pushNamed(RouteNames.webdav),
+                          ),
+                          _buildSecondaryNavItem(
+                            context,
+                            icon: LucideIcons.download,
+                            label: '离线下载',
+                            onTap: () => Navigator.of(
+                              context,
+                            ).pushNamed(RouteNames.remoteDownload),
+                          ),
+                          _buildSecondaryNavItem(
+                            context,
+                            icon: LucideIcons.trash2,
+                            label: '回收站',
+                            onTap: () => Navigator.of(
+                              context,
+                            ).pushNamed(RouteNames.recycleBin),
+                          ),
+                          const Divider(indent: 12, endIndent: 12),
+                          _buildSecondaryNavItem(
+                            context,
+                            icon: LucideIcons.settings,
+                            label: '设置',
+                            onTap: () => Navigator.of(
+                              context,
+                            ).pushNamed(RouteNames.settings),
+                          ),
+                          _buildSecondaryNavItem(
+                            context,
+                            icon: LucideIcons.logOut,
+                            label: '退出登录',
+                            onTap: () => _handleLogout(context),
+                          ),
+                          const SizedBox(height: 12),
+                        ];
+                        return Column(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: items,
                         );
                       },
                     ),
                   ),
-                  selectedIcon: _RailIconIntro(
-                    order: 4,
-                    child: Consumer<SyncProvider>(
-                      builder: (context, sync, _) {
-                        final count = sync.activeWorkerCount;
-                        return Badge(
-                          isLabelVisible: count > 0,
-                          label: Text('$count'),
-                          child: _buildSyncIcon(isSelected: true, size: 24),
-                        );
-                      },
-                    ),
-                  ),
-                  label: const Text('同步'),
-                ),
-              NavigationRailDestination(
-                icon: _RailIconIntro(order: _cachedShowSyncTab ? 5 : 4, child: const Icon(LucideIcons.user)),
-                selectedIcon: _RailIconIntro(order: _cachedShowSyncTab ? 5 : 4, child: const Icon(LucideIcons.user, weight: 700)),
-                label: const Text('我的'),
-              ),
-            ],
-            trailing: Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final items = [
-                    const Divider(indent: 12, endIndent: 12),
-                    _buildSecondaryNavItem(
-                      context,
-                      icon: LucideIcons.share2,
-                      label: '我的分享',
-                      onTap: () => Navigator.of(context).pushNamed(RouteNames.share),
-                    ),
-                    _buildSecondaryNavItem(
-                      context,
-                      icon: LucideIcons.cloud,
-                      label: 'WebDAV',
-                      onTap: () => Navigator.of(context).pushNamed(RouteNames.webdav),
-                    ),
-                    _buildSecondaryNavItem(
-                      context,
-                      icon: LucideIcons.download,
-                      label: '离线下载',
-                      onTap: () => Navigator.of(context).pushNamed(RouteNames.remoteDownload),
-                    ),
-                    _buildSecondaryNavItem(
-                      context,
-                      icon: LucideIcons.trash2,
-                      label: '回收站',
-                      onTap: () => Navigator.of(context).pushNamed(RouteNames.recycleBin),
-                    ),
-                    const Divider(indent: 12, endIndent: 12),
-                    _buildSecondaryNavItem(
-                      context,
-                      icon: LucideIcons.settings,
-                      label: '设置',
-                      onTap: () => Navigator.of(context).pushNamed(RouteNames.settings),
-                    ),
-                    _buildSecondaryNavItem(
-                      context,
-                      icon: LucideIcons.logOut,
-                      label: '退出登录',
-                      onTap: () => _handleLogout(context),
-                    ),
-                    const SizedBox(height: 12),
-                  ];
-                  return Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: items,
-                  );
-                },
-              ),
-            ),
-              );
+                );
               },
             ),
           ),
           const VerticalDivider(thickness: 1, width: 1),
-          Expanded(
-            child: _buildPageContent(context, navProvider.currentIndex),
-          ),
+          Expanded(child: _buildPageContent(context, navProvider.currentIndex)),
         ],
       ),
     );
@@ -1075,7 +1193,10 @@ class _AppShellState extends State<AppShell> with GestureHandlerMixin, TickerPro
 
   Future<void> _handleLogout(BuildContext context) async {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final fileManager = Provider.of<FileManagerProvider>(context, listen: false);
+    final fileManager = Provider.of<FileManagerProvider>(
+      context,
+      listen: false,
+    );
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -1099,7 +1220,9 @@ class _AppShellState extends State<AppShell> with GestureHandlerMixin, TickerPro
       await authProvider.logout();
       fileManager.clearFiles();
       if (context.mounted) {
-        Navigator.of(context).pushNamedAndRemoveUntil(RouteNames.login, (route) => false);
+        Navigator.of(
+          context,
+        ).pushNamedAndRemoveUntil(RouteNames.login, (route) => false);
       }
     }
   }

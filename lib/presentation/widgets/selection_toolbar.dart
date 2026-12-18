@@ -43,20 +43,18 @@ class SelectionToolbar extends StatelessWidget {
     return _buildMkwMobileSelectionBar(context);
   }
 
-  double _bottomSystemPadding(BuildContext context) {
+  double _bottomManualPadding(BuildContext context) {
     final media = MediaQuery.of(context);
-    final viewPadding = media.viewPadding.bottom;
-    if (viewPadding > 0) return viewPadding;
-
-    // 手势导航模式下部分设备 viewPadding 为 0，但 systemGestureInsets
-    // 仍会给出底部手势区域。给内容留一个小间距，避免贴住 Home 手势条。
+    // NavigationBar 内部 SafeArea 会按 padding.bottom 自动加高（与主底栏
+    // 同一口径），这里只补手势条隐藏机型缺失的呼吸空间。
+    if (media.padding.bottom > 0) return 0.0;
     return media.systemGestureInsets.bottom > 0 ? 8.0 : 0.0;
   }
 
   Widget _buildMkwMobileSelectionBar(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final bottomSafePadding = _bottomSystemPadding(context);
+    final manualPadding = _bottomManualPadding(context);
     final actions = <_MkwSelectionAction>[
       _MkwSelectionAction(
         icon: LucideIcons.download,
@@ -86,28 +84,27 @@ class SelectionToolbar extends StatelessWidget {
       ),
     ];
 
-    return SizedBox(
-      height: 80.0 + bottomSafePadding,
-      child: Container(
-        decoration: BoxDecoration(
-          color: colorScheme.surface,
-          border: Border(
-            top: BorderSide(
-              color: colorScheme.outlineVariant.withValues(alpha: 0.42),
-            ),
+    return Container(
+      decoration: BoxDecoration(
+        color: colorScheme.surface,
+        border: Border(
+          top: BorderSide(
+            color: colorScheme.outlineVariant.withValues(alpha: 0.42),
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.12),
-              blurRadius: 16,
-              spreadRadius: -2,
-              offset: const Offset(0, -5),
-            ),
-          ],
         ),
-        child: Padding(
-          padding: EdgeInsets.only(bottom: bottomSafePadding),
-          child: NavigationBarTheme(
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.12),
+            blurRadius: 16,
+            spreadRadius: -2,
+            offset: const Offset(0, -5),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          NavigationBarTheme(
             data: NavigationBarTheme.of(context).copyWith(
               indicatorColor: Colors.transparent,
               labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>(
@@ -119,10 +116,8 @@ class SelectionToolbar extends StatelessWidget {
                 ),
               ),
               iconTheme: WidgetStateProperty.resolveWith<IconThemeData>(
-                (states) => IconThemeData(
-                  size: 24,
-                  color: colorScheme.onSurface,
-                ),
+                (states) =>
+                    IconThemeData(size: 24, color: colorScheme.onSurface),
               ),
             ),
             child: NavigationBar(
@@ -159,7 +154,8 @@ class SelectionToolbar extends StatelessWidget {
                   .toList(growable: false),
             ),
           ),
-        ),
+          if (manualPadding > 0) SizedBox(height: manualPadding),
+        ],
       ),
     );
   }
